@@ -1,13 +1,20 @@
 # runlog-cli (`bb`)
 
-A local command recorder and failure analyzer written in Python. It wraps any command you run, logs stdout, stderr, exit codes, and CPU/memory usage to a local SQLite database (`~/.bb/bb.db`), and points out what broke first when something fails.
+## What it is
 
-I built this because debugging multi-process local setups (API + worker + DB) usually means digging through scrolled-away terminal logs after a crash. `runlog-cli` keeps a local history so you can see the first error and what changed since the last passing run.
+`runlog-cli` is a local command recorder and failure analyzer written in Python. It wraps any command you run, stores stdout, stderr, exit codes, and CPU/memory samples in a local SQLite database (`~/.bb/bb.db`), and gives you a CLI and web dashboard to inspect what happened.
 
-## How it works
+## Why I built it / What problem it solves
+
+When running local multi-process setups (API server, background workers, database, test runners), failures are hard to trace after the fact:
+- Terminal logs scroll away or get lost when a process exits.
+- One failing service triggers cascading errors in other services, hiding which error happened first.
+- It is unclear what changed in your environment (git commit, lockfiles, config files, or listening ports) since the last time the command passed.
+
+## How it solves it
 
 1. **Record (`bb run -- <command>`)**:
-   - Captures an environment snapshot (git HEAD, listening ports, lockfiles, config files) using Bash collectors in `bbx/scripts/collect/`.
+   - Takes an environment snapshot (git HEAD, listening ports, lockfiles, config files) using Bash collectors in `bbx/scripts/collect/`.
    - Spawns your command, captures stdout/stderr, forwards signals (`SIGINT`, `SIGTERM`, `SIGHUP`), and samples process CPU and memory via `psutil`.
    - Strips tokens, API keys, passwords, and private keys (`bbx/recorder/redact.py`) before writing events to SQLite (`~/.bb/bb.db` in WAL mode).
 2. **Analyze (`bb report`)**:
@@ -18,6 +25,14 @@ I built this because debugging multi-process local setups (API + worker + DB) us
 4. **Inspect (`bb ui`)**:
    - Starts a local FastAPI server on `127.0.0.1:7777` with Server-Sent Events (`/api/stream`) serving a web dashboard for timelines, resource graphs, ports, and diffs.
 
+## What it provides
+
+- **Command recording**: `bb run -- <cmd>`, `bb up` (multi-process via `bb.toml`), `bb tail`, `bb watch`.
+- **Failure analysis**: `bb report`, `bb show <run_id>`, `bb diff`, `bb stats`.
+- **Local web UI**: `bb ui` (timeline, incident view, resource usage, ports, and trends).
+- **Debugging utilities**: `bb ports` (list/kill port owners), `bb net`, `bb doctor`, `bb guard` (secret scanner), `bb bisect`, `bb replay`.
+- **Portability & plugins**: `bb export` / `bb import` (`.bbpack` bundles) and `bb plugins` (JSON-lines plugins).
+
 ## Install
 
 Requires Python 3.10+ on macOS or Linux.
@@ -26,22 +41,17 @@ Requires Python 3.10+ on macOS or Linux.
 pip install -e .
 ```
 
-## Usage
+## Quick usage
 
 ```bash
 bb run -- python server.py
 bb run -- pytest
+bb report
+bb diff
+bb ui
 ```
 
-When a command fails, `runlog-cli` prints the first anomaly and saves the run ID:
-
-```bash
-bb report        # timeline and likely root cause for the latest run
-bb diff          # git, port, lockfile, and config changes since the last green run
-bb ui            # local web dashboard at http://127.0.0.1:7777
-```
-
-Run `bb --help` to see all commands (`runs`, `show`, `ports`, `net`, `doctor`, `guard`, `bisect`, `replay`, `stats`, `plugins`).
+Run `bb --help` to see all commands and flags.
 
 ## Project layout
 
