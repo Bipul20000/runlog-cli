@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import pty
@@ -18,7 +19,7 @@ from typing import Any
 import psutil
 
 from bbx.analysis.detectors import build_incident_report, find_first_anomaly, run_phase1_detectors
-from bbx.analysis.level import infer_level, is_stack_continuation
+from bbx.analysis.level import infer_level
 from bbx.config import load_config
 from bbx.recorder.redact import Redactor
 from bbx.store import Store, now_ns
@@ -197,10 +198,8 @@ def run_command(
             proc.send_signal(signum)
 
     for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        try:
+        with contextlib.suppress(ValueError, OSError):
             old_handlers[sig] = signal.signal(sig, _forward_sig)
-        except (ValueError, OSError):
-            pass
 
     # Resource sampler thread
     sampler_stop = threading.Event()
@@ -274,7 +273,7 @@ def run_command(
             while sel.get_map():
                 for key, _ in sel.select():
                     fd = key.fd
-                    stream_name = str(key.data)
+                    str(key.data)
                     chunk = os.read(fd, 4096)
                     if not chunk:
                         rem, sname, _ = buffers[fd]
@@ -293,10 +292,8 @@ def run_command(
             sel.close()
     finally:
         for sig, handler in old_handlers.items():
-            try:
+            with contextlib.suppress(ValueError, OSError):
                 signal.signal(sig, handler)
-            except (ValueError, OSError):
-                pass
 
     rc = proc.wait()
     sampler_stop.set()

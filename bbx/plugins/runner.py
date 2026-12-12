@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -38,16 +39,12 @@ def parse_plugin_metadata(path: Path) -> PluginSpec:
             spec.enabled = s.split("bb:enabled=", 1)[1].split()[0].lower() == "true"
         elif "bb:timeout=" in s:
             raw = s.split("bb:timeout=", 1)[1].split()[0].rstrip("s")
-            try:
+            with contextlib.suppress(ValueError):
                 spec.timeout_s = float(raw)
-            except ValueError:
-                pass
         elif "bb:interval=" in s:
             raw = s.split("bb:interval=", 1)[1].split()[0].rstrip("s")
-            try:
+            with contextlib.suppress(ValueError):
                 spec.interval_s = float(raw)
-            except ValueError:
-                pass
     return spec
 
 

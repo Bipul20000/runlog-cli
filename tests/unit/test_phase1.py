@@ -6,7 +6,6 @@ import json
 import sys
 from pathlib import Path
 
-from bbx.analysis.detectors import build_incident_report, run_phase1_detectors
 from bbx.analysis.level import infer_level
 from bbx.recorder.redact import redact_line
 from bbx.recorder.runner import run_command

@@ -8,7 +8,6 @@ import subprocess
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
 
 import typer
 
@@ -94,7 +93,7 @@ def prune(
     """Remove old runs from the local database."""
     store = Store()
     try:
-        deleted = store.prune_older_than(older_than)
+        store.prune_older_than(older_than)
     finally:
         store.close()
 
@@ -1097,7 +1096,7 @@ def runs(
     """List recorded runs."""
     store = Store()
     try:
-        rows = store.list_runs(status=status, limit=limit)
+        store.list_runs(status=status, limit=limit)
     finally:
         store.close()
 
@@ -1610,7 +1609,7 @@ def show(
 
     store = Store()
     try:
-        events = store.get_events(run_id, source=source, levels=levels, limit=5000)
+        store.get_events(run_id, source=source, levels=levels, limit=5000)
     finally:
         store.close()
 
