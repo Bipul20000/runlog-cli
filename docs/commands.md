@@ -68,14 +68,15 @@ Tails an existing log file and ingests its lines as events into `runlog-cli`.
 
 ### `bb watch`
 
-Runs a periodic health-check probe against a URL and records the results.
+Runs a periodic HTTP or TCP health-check probe and records results to `health_checks`.
 
 - **When to use it:** To monitor a local service endpoint while debugging intermittent drops or slow startup.
 - **Syntax:**
   ```bash
-  bb watch <url>
+  bb watch <target> [--every 5.0] [--name watch] [--expect 200] [--count 0]
   ```
-- **What happens:** Polls `<url>` on an interval, logs HTTP status codes and latency, and records failures as events.
+- **Input:** `<target>` can be an `http://...` / `https://...` URL (uses `probe/http.sh`) or `host:port` (uses `probe/tcp.sh`). `--count 0` runs until `Ctrl+C`.
+- **What happens:** Polls `<target>` every `--every` seconds, logs latency and status (`OK` / `FAIL`), and inserts rows into `health_checks`.
 
 ---
 
@@ -131,18 +132,19 @@ Generates an incident report for a failed run, highlighting the first anomaly an
 
 ### `bb diff`
 
-Compares a run's environment snapshot against the last passing ("green") run.
+Compares a run's environment snapshot against the last passing ("green") run or a specific run ID.
 
 - **When to use it:** When a command worked yesterday or an hour ago and suddenly broke, and you want to know what changed in your environment.
 - **Syntax:**
   ```bash
-  bb diff [run_id]
+  bb diff [run_id] [--against last-green] [--json]
   ```
-- **Input:** Optional `run_id` (defaults to the latest run).
-- **What happens:** Compares the pre-run snapshot of the target run against the most recent passing run for the same project, checking:
-  - **High risk:** Changed lockfiles, changed config files, previously listening ports that are no longer open.
-  - **Medium risk:** Changed `git HEAD` commit.
-- **Output:** A ranked list of detected changes with risk levels (`high`, `medium`, `low`).
+- **Input:** Optional `run_id` (defaults to the latest run). `--against` accepts `last-green` or a specific baseline `RUN_ID`.
+- **What happens:** Compares the pre-run/failure snapshot of the target run against the baseline run, checking:
+  - **High risk:** Env var removed or HMAC hash changed, changed lockfiles, changed config files, previously listening ports that are no longer open.
+  - **Medium risk:** New env var added, changed `git HEAD` commit.
+  - **Low risk:** System differences (`disk_free_gb`).
+- **Output:** A ranked list of detected changes with risk levels (`HIGH`, `MEDIUM`, `LOW`).
 
 ---
 
@@ -155,9 +157,9 @@ Starts the local FastAPI web dashboard.
 - **When to use it:** When you prefer a visual interface for browsing runs, reading timelines, inspecting CPU/memory charts, checking open ports, and viewing diffs.
 - **Syntax:**
   ```bash
-  bb ui
+  bb ui [--port 7777] [--no-open]
   ```
-- **What happens:** Starts a local HTTP server on `http://127.0.0.1:7777` with Host/Origin protection and Server-Sent Events (`/api/stream`) for live updates as new runs finish.
+- **What happens:** Starts a local HTTP server bound strictly to `127.0.0.1` (default port `7777`) with `Host`/`Origin` protection and Server-Sent Events (`/api/stream`) for live updates as new runs finish. Opens the browser automatically unless `--no-open` is passed.
 
 ---
 
@@ -165,12 +167,14 @@ Starts the local FastAPI web dashboard.
 
 Displays test and error analytics across recorded runs.
 
-- **When to use it:** To spot flaky tests, recurring error signatures, or failure rate trends over time.
+- **When to use it:** To spot flaky tests or slow test regressions over time.
 - **Syntax:**
   ```bash
-  bb stats
+  bb stats [flaky|slow|errors] [--days 14] [--json]
   ```
-- **What happens:** Aggregates recorded runs and JUnit XML results using `pandas` and `numpy`, printing pass/fail counts and top recurring errors.
+- **What happens:** Aggregates `test_results` (requiring at least 5 runs per test) using `numpy`:
+  - `flaky`: flags tests with status-flip score `>= 0.2` across `>= 2` distinct failing runs.
+  - `slow`: flags tests where the median of the last 3 runs exceeds `1.5x` the prior 95th percentile (`p95`).
 
 ---
 
@@ -183,10 +187,10 @@ Lists currently listening TCP ports and their owning processes, or kills a proce
 - **When to use it:** When you hit `EADDRINUSE` (port already in use) or `ECONNREFUSED` (checking if a service is actually listening).
 - **Syntax:**
   ```bash
-  bb ports
-  bb ports --kill <port>
+  bb ports [--json]
+  bb ports --kill <port> [--yes]
   ```
-- **Output:** Port number, PID, and process name. With `--kill <port>`, terminates the process bound to that port.
+- **Output:** Port number, PID, and process name. With `--kill <port>`, prompts for confirmation (unless `--yes` is passed) and sends `SIGTERM` to the owning PID.
 
 ---
 
@@ -197,7 +201,7 @@ Shows recorded outbound network events for a run.
 - **When to use it:** To see which external hosts or ports a command attempted to contact.
 - **Syntax:**
   ```bash
-  bb net [run_id]
+  bb net [--run <run_id>] [--json]
   ```
 
 ---
@@ -217,12 +221,12 @@ Runs local environment health checks.
 
 ### `bb guard`
 
-Scans files for leaked secrets or installs a git pre-commit hook.
+Scans staged git changes for leaked secrets or installs a git pre-commit hook.
 
-- **When to use it:** Before committing code, to catch accidentally pasted API keys, tokens, or private keys.
+- **When to use it:** Before committing code, to catch accidentally pasted AWS keys, GitHub tokens, `sk-` tokens, or private keys.
 - **Syntax:**
   ```bash
-  bb guard
+  bb guard [install|uninstall|scan]
   ```
 
 ---
@@ -234,9 +238,9 @@ Runs an automated `git bisect` inside an isolated temporary git worktree.
 - **When to use it:** When a test or command used to pass in an older commit and you want to find the exact commit that broke it without dirtying your current working tree.
 - **Syntax:**
   ```bash
-  bb bisect [OPTIONS]
+  bb bisect --good <rev> [--bad HEAD] -- <command...>
   ```
-- **What happens:** Creates a temporary worktree, runs your test command across commits, and reports the first bad commit.
+- **What happens:** Creates a temporary detached `git worktree`, runs `git bisect run <command...>` inside it, and removes the temporary worktree automatically on exit.
 
 ---
 

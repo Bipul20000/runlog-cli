@@ -1,108 +1,116 @@
 # runlog-cli (`bb`)
 
-## What it is
+`runlog-cli` is a local-first command recorder, failure analyzer, and diagnostics dashboard written in Python with portable Bash 3.2+ collectors and a FastAPI web UI. It wraps any command you run, persists stdout, stderr, exit codes, CPU/memory samples, and environment snapshots in a local SQLite WAL database (`~/.bb/bb.db`), and automatically identifies what broke first and what changed since the last passing run.
 
-`runlog-cli` is a local command recorder and failure analyzer written in Python. It wraps any command you run, stores stdout, stderr, exit codes, and CPU/memory samples in a local SQLite database (`~/.bb/bb.db`), and gives you a CLI and web dashboard to inspect what happened.
+---
 
-## Why I built it / What problem it solves
+## Documentation Index
 
-When running local multi-process setups (API server, background workers, database, test runners), failures are hard to trace after the fact:
-- Terminal logs scroll away or get lost when a process exits.
-- One failing service triggers cascading errors in other services, hiding which error happened first.
-- It is unclear what changed in your environment (git commit, lockfiles, config files, or listening ports) since the last time the command passed.
+- [Getting started](#getting-started) — install and run your first recorded command
+- [Architecture & Internals](docs/architecture.md) — end-to-end data flow, SQLite schema, detectors, diff engine, and security model
+- [Command Reference](docs/commands.md) — every `bb` subcommand, flags, inputs, and outputs
+- [Local HTTP & SSE API](docs/api.md) — FastAPI endpoints and Server-Sent Events served by `bb ui`
+- [Configuration & Plugins](docs/configuration.md) — `bb.toml` / `config.toml` schema, `~/.bb/` layout, and JSON-lines plugins
+- [Plugin Examples](docs/plugins-examples/) — sample Bash and Python plugins
 
-## Getting started (step by step)
+---
 
-Requires Python 3.10+ on macOS or Linux.
+## What Problem It Solves
 
-### Step 1: Clone the repository
+Debugging multi-process local setups (API server, database, background workers, test suites) usually fails for three reasons:
+1. Terminal scrollback is lost or lacks millisecond timestamps across processes.
+2. One upstream failure triggers dozens of downstream errors, hiding which error happened first.
+3. It is hard to tell what changed in your environment (lockfiles, config files, env vars, listening ports, or git commits) since the last time the command passed.
+
+`runlog-cli` records your runs locally, redacts secrets before writing to disk, flags the earliest anomaly, and diffs failed runs against the last passing run.
+
+---
+
+## Getting Started
+
+Requires **Python 3.10+** on **macOS** or **Linux**.
+
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/Bipul20000/runlog-cli.git
 cd runlog-cli
-```
-
-### Step 2: Install
-
-```bash
 pip install -e .
 bb version
 ```
 
-Once installed, `bb` is available globally in that Python environment. You can `cd` into **any other project folder** on your machine and run `bb` there—you do not need to stay inside the `runlog-cli` folder. (If you use virtual environments, `bb` works whenever that environment is active, or you can install it with `pipx install .` to use it everywhere without activating a venv.)
+Once installed, `bb` is on your `PATH` and works from **any project directory** on your machine. If you use virtual environments and want `bb` available globally without activating a venv, install with `pipx install .`.
 
-### Step 3: Go to your project and record a command
-
-Open any project you are working on and wrap your command with `bb run --`:
+### 2. Record any command
 
 ```bash
 cd /path/to/your-project
 bb run -- python server.py
-```
-
-Or run your test suite through it:
-
-```bash
 bb run -- pytest
 ```
 
-### Step 4: Inspect a failure
+### 3. Inspect a failure
 
-When a command exits with a non-zero status, `runlog-cli` prints the first detected anomaly and saves the run ID. You can then inspect it:
-
-```bash
-bb report        # timeline and likely root cause for the latest run
-bb diff          # git, port, lockfile, and config changes since the last passing run
-```
-
-### Step 5: Open the local dashboard
+When a command exits with a non-zero status, `runlog-cli` prints the earliest detected anomaly and saves the run ID:
 
 ```bash
-bb ui
+bb report        # timeline, root-cause verdict, and suggested next steps
+bb diff          # risk-ranked env, lockfile, config, port, and git changes vs last passing run
+bb ui            # open the local web dashboard at http://127.0.0.1:7777
 ```
-
-Open `http://127.0.0.1:7777` in your browser to view timelines, resource usage, ports, and diffs.
 
 Run `bb --help` to see all available commands.
 
-## How it solves it
+---
 
-1. **Record (`bb run -- <command>`)**:
-   - Takes an environment snapshot (git HEAD, listening ports, lockfiles, config files) using Bash collectors in `bbx/scripts/collect/`.
-   - Spawns your command, captures stdout/stderr, forwards signals (`SIGINT`, `SIGTERM`, `SIGHUP`), and samples process CPU and memory via `psutil`.
-   - Strips tokens, API keys, passwords, and private keys (`bbx/recorder/redact.py`) before writing events to SQLite (`~/.bb/bb.db` in WAL mode).
-2. **Analyze (`bb report`)**:
-   - Normalizes timestamps and infers log severity (`INFO`, `WARN`, `ERROR`, `FATAL`).
-   - Runs detectors (`bbx/analysis/detectors.py`) for crashes, fatal logs, error bursts, and memory leaks, then builds a timeline highlighting the earliest anomaly.
-3. **Diff (`bb diff`)**:
-   - Compares the failed run's environment snapshot against the last passing run to surface changed lockfiles, config files, git commits, or missing listening ports.
-4. **Inspect (`bb ui`)**:
-   - Starts a local FastAPI server on `127.0.0.1:7777` with Server-Sent Events (`/api/stream`) serving a web dashboard for timelines, resource graphs, ports, and diffs.
+## Architecture Overview
 
-## What it provides
+```mermaid
+flowchart LR
+    CMD["bb run -- <cmd>"] --> SNAP["Environment Collectors\n(bbx/scripts/collect/*.sh)"]
+    CMD --> PROC["PTY / Pipe Runner + psutil\n(bbx/recorder/runner.py)"]
+    PROC --> RED["Secret Redactor\n(bbx/recorder/redact.py)"]
+    RED --> DB[("SQLite WAL\n~/.bb/bb.db")]
+    SNAP --> DB
+    DB --> ANA["Detectors, Diff & Stats\n(bbx/analysis/)"]
+    ANA --> CLI["CLI (bb report / bb diff / bb stats)"]
+    DB --> API["FastAPI + SSE\n(bbx/server/app.py)"]
+    API --> UI["Web Dashboard\n(bbx/ui/static/)"]
+```
 
-- **Command recording**: `bb run -- <cmd>`, `bb up` (multi-process via `bb.toml`), `bb tail`, `bb watch`.
-- **Failure analysis**: `bb report`, `bb show <run_id>`, `bb diff`, `bb stats`.
-- **Local web UI**: `bb ui` (timeline, incident view, resource usage, ports, and trends).
-- **Debugging utilities**: `bb ports` (list/kill port owners), `bb net`, `bb doctor`, `bb guard` (secret scanner), `bb bisect`, `bb replay`.
-- **Portability & plugins**: `bb export` / `bb import` (`.bbpack` bundles) and `bb plugins` (JSON-lines plugins).
+- **Recorder (`bbx/recorder/`)**: Uses `pty.openpty()` for interactive TTYs (preserving colors and line buffering) and `selectors` pipes otherwise, forwards `SIGINT`/`SIGTERM`/`SIGHUP`, samples CPU/RSS via `psutil`, redacts secrets, and writes through an async batch queue (`200` rows / `100ms`) with debug-only backpressure dropping above `50,000` queued events.
+- **Storage (`bbx/store/`)**: SQLite database in WAL mode with idempotent SQL migrations across 10 tables (`runs`, `events`, `anomalies`, `snapshots`, `resource_samples`, `health_checks`, `net_events`, `test_results`, `incidents`, `sessions`).
+- **Collectors (`bbx/collectors/` & `bbx/scripts/`)**: Portable Bash 3.2+ scripts (`git_state.sh`, `ports.sh`, `sysinfo.sh`), SHA-256 lockfile/config tracking, and HMAC-SHA256 env var hashing via `~/.bb/secret.key` (`0600`).
+- **Analysis (`bbx/analysis/`)**: Normalizes timestamps (`±5s` check) and log levels, computes `blake2b` error signatures, runs `crash`, `fatal_log`, sliding-window `error_burst`, and `numpy.polyfit` `memory_leak` detectors, diffs against the last green run, and tracks flaky/slow tests from JUnit XML.
+- **Web UI (`bbx/server/` & `bbx/ui/`)**: Loopback-only (`127.0.0.1:7777`) FastAPI server with `Host`/`Origin` CSRF/DNS-rebinding protection and SSE live updates (`/api/stream`).
 
-## Project layout
+---
 
-- `bbx/cli/`: Typer CLI entry point (`main.py`).
-- `bbx/recorder/`: Process runner, signal forwarding, and secret redaction.
-- `bbx/store/`: SQLite WAL database wrapper and SQL migrations.
-- `bbx/collectors/` & `bbx/scripts/`: Environment snapshotters and portable Bash 3.2+ probes.
-- `bbx/analysis/`: Anomaly detectors, snapshot diffing, JUnit XML parsing, and stats.
-- `bbx/server/` & `bbx/ui/`: FastAPI backend and static web dashboard.
-- `bbx/plugins/`: JSON-lines plugin runner.
+## Repository Layout
 
-## Docs
+```text
+runlog-cli/
+├── pyproject.toml              # Package config & `bb` CLI entry point
+├── docs/
+│   ├── architecture.md         # Full subsystem & schema documentation
+│   ├── commands.md             # Complete CLI command reference
+│   ├── api.md                  # FastAPI REST & SSE API reference
+│   ├── configuration.md        # TOML config & JSON-lines plugin guide
+│   └── plugins-examples/       # Sample Bash & Python plugins
+└── bbx/
+    ├── cli/                    # Typer CLI commands (`main.py`)
+    ├── config.py               # TOML config loader & ~/.bb/ path helpers
+    ├── recorder/               # Process runner & secret redactor
+    ├── store/                  # SQLite WAL wrapper & SQL migrations
+    ├── collectors/             # Environment snapshotter & HMAC hashing
+    ├── scripts/                # Portable Bash 3.2+ collectors, probes, & git tools
+    ├── analysis/               # Detectors, diff engine, JUnit & NumPy/Pandas stats
+    ├── plugins/                # Sandboxed plugin discovery & runner
+    ├── server/                 # FastAPI backend & SSE stream
+    └── ui/static/              # Zero-build HTML/CSS/JS dashboard
+```
 
-- [Command reference](docs/commands.md)
-- [Architecture](docs/architecture.md)
-- [Configuration & plugins](docs/configuration.md)
-- [Plugin examples](docs/plugins-examples/)
+---
 
 ## License
 
