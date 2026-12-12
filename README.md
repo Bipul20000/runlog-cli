@@ -30,25 +30,13 @@ bb diff          # environment, git, port, and config changes since the last pas
 bb ui            # local web dashboard at http://127.0.0.1:7777
 ```
 
-Other commands:
+## Documentation
 
-- `bb runs`: list recorded runs
-- `bb show <run_id>`: print the full event timeline for a run
-- `bb ports`: list listening ports or kill a port's owner
-- `bb doctor`: run local environment checks
-- `bb guard`: scan for secrets or install a pre-commit hook
-- `bb bisect` / `bb replay`: reproduce a run or run `git bisect` in a temporary worktree
-- `bb stats`: show test and error trends across runs
-- `bb plugins`: manage JSON-lines plugins
-
-Run `bb --help` for all commands and flags.
-
-## How it works
-
-- `bbx/recorder`: spawns the target process, captures stdout/stderr, redacts secrets, and samples process CPU and memory.
-- `bbx/store`: persists runs, events, snapshots, and resource samples in SQLite (WAL mode).
-- `bbx/analysis`: normalizes timestamps, detects crashes, fatal logs, error bursts, and memory leaks, and diffs failed runs against the last passing run.
-- `bbx/server` & `bbx/ui`: FastAPI backend with Server-Sent Events (`/api/stream`) serving the local dashboard.
+- [Command reference](docs/commands.md): all `bb` commands and what they do.
+- [Architecture](docs/architecture.md): how the recorder, SQLite store, detectors, diff engine, and FastAPI UI work.
+- [Plugin examples](docs/plugins-examples/): sample JSON-lines plugins.
+- [Contributing](CONTRIBUTING.md): local setup and pull request guidelines.
+- [Changelog](CHANGELOG.md): release history.
 
 ## License
 
