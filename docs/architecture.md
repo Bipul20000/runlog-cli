@@ -1,6 +1,6 @@
 # Architecture
 
-Blackbox is split into five layers under `bbx/`:
+`runlog-cli` is split into five layers under `bbx/`:
 
 ## 1. Recorder (`bbx/recorder/`)
 - `runner.py` spawns the target command, captures stdout and stderr, forwards signals (`SIGINT`, `SIGTERM`, `SIGHUP`), and samples process CPU and memory via `psutil`.

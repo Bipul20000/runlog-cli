@@ -6,7 +6,7 @@ Run `bb --help` or `bb <command> --help` for full flags.
 
 - `bb run -- <command>`: run a command, record output and resource usage, and flag the first anomaly on failure.
 - `bb up [bb.toml]`: start all processes defined in `bb.toml` as one session.
-- `bb tail <file>`: tail an existing log file into Blackbox.
+- `bb tail <file>`: tail an existing log file into `runlog-cli`.
 - `bb watch <url>`: run a health probe loop and record results.
 - `bb runs`: list recorded runs.
 - `bb show <run_id>`: print the event timeline for a run.
@@ -32,6 +32,6 @@ Run `bb --help` or `bb <command> --help` for full flags.
 - `bb export <run_id>`: export a run bundle as a `.bbpack` zip file.
 - `bb import <file.bbpack>`: import a `.bbpack` run bundle.
 - `bb prune --older-than <days>`: delete old runs from `~/.bb/bb.db`.
-- `bb config path` / `bb config get [key]`: inspect Blackbox paths and settings.
+- `bb config path` / `bb config get [key]`: inspect `runlog-cli` paths and settings.
 - `bb plugins list` / `bb plugins test <name>`: manage JSON-lines plugins (see `docs/plugins-examples/`).
 - `bb daemon <install|uninstall|status>`: manage the optional background sampler daemon.

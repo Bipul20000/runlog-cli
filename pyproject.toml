@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "blackbox-cli"
+name = "runlog-cli"
 version = "0.1.0"
 description = "A local-first flight recorder and incident analyzer for developers"
 readme = "README.md"
