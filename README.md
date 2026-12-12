@@ -11,6 +11,57 @@ When running local multi-process setups (API server, background workers, databas
 - One failing service triggers cascading errors in other services, hiding which error happened first.
 - It is unclear what changed in your environment (git commit, lockfiles, config files, or listening ports) since the last time the command passed.
 
+## Getting started (step by step)
+
+Requires Python 3.10+ on macOS or Linux.
+
+### Step 1: Clone the repository
+
+```bash
+git clone https://github.com/Bipul20000/runlog-cli.git
+cd runlog-cli
+```
+
+### Step 2: Install
+
+```bash
+pip install -e .
+bb version
+```
+
+### Step 3: Record a command
+
+Wrap any command with `bb run --`:
+
+```bash
+bb run -- python server.py
+```
+
+Or run your test suite through it:
+
+```bash
+bb run -- pytest
+```
+
+### Step 4: Inspect a failure
+
+When a command exits with a non-zero status, `runlog-cli` prints the first detected anomaly and saves the run ID. You can then inspect it:
+
+```bash
+bb report        # timeline and likely root cause for the latest run
+bb diff          # git, port, lockfile, and config changes since the last passing run
+```
+
+### Step 5: Open the local dashboard
+
+```bash
+bb ui
+```
+
+Open `http://127.0.0.1:7777` in your browser to view timelines, resource usage, ports, and diffs.
+
+Run `bb --help` to see all available commands.
+
 ## How it solves it
 
 1. **Record (`bb run -- <command>`)**:
@@ -32,26 +83,6 @@ When running local multi-process setups (API server, background workers, databas
 - **Local web UI**: `bb ui` (timeline, incident view, resource usage, ports, and trends).
 - **Debugging utilities**: `bb ports` (list/kill port owners), `bb net`, `bb doctor`, `bb guard` (secret scanner), `bb bisect`, `bb replay`.
 - **Portability & plugins**: `bb export` / `bb import` (`.bbpack` bundles) and `bb plugins` (JSON-lines plugins).
-
-## Install
-
-Requires Python 3.10+ on macOS or Linux.
-
-```bash
-pip install -e .
-```
-
-## Quick usage
-
-```bash
-bb run -- python server.py
-bb run -- pytest
-bb report
-bb diff
-bb ui
-```
-
-Run `bb --help` to see all commands and flags.
 
 ## Project layout
 
