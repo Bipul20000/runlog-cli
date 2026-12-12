@@ -101,6 +101,7 @@ Run `bb --help` to see all available commands.
 
 - [Command reference](docs/commands.md)
 - [Architecture](docs/architecture.md)
+- [Configuration & plugins](docs/configuration.md)
 - [Plugin examples](docs/plugins-examples/)
 
 ## License
