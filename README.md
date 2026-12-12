@@ -29,11 +29,14 @@ pip install -e .
 bb version
 ```
 
-### Step 3: Record a command
+Once installed, `bb` is available globally in that Python environment. You can `cd` into **any other project folder** on your machine and run `bb` there—you do not need to stay inside the `runlog-cli` folder. (If you use virtual environments, `bb` works whenever that environment is active, or you can install it with `pipx install .` to use it everywhere without activating a venv.)
 
-Wrap any command with `bb run --`:
+### Step 3: Go to your project and record a command
+
+Open any project you are working on and wrap your command with `bb run --`:
 
 ```bash
+cd /path/to/your-project
 bb run -- python server.py
 ```
 
