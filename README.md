@@ -1,6 +1,6 @@
 # Blackbox (`bb`)
 
-Blackbox is a local command recorder and failure analyzer written in Python. It wraps any command you run, logs stdout, stderr, exit codes, and CPU/memory usage to a local SQLite database (`~/.bb/bb.db`), and points out what broke first when something fails.
+A local command recorder and failure analyzer written in Python. It wraps any command you run, logs stdout, stderr, exit codes, and CPU/memory usage to a local SQLite database (`~/.bb/bb.db`), and points out what broke first when something fails.
 
 I built this because debugging multi-process local setups (API + worker + DB) usually means digging through scrolled-away terminal logs after a crash. Blackbox keeps a local history so you can see the first error and what changed since the last passing run.
 
@@ -52,16 +52,12 @@ Run `bb --help` to see all commands (`runs`, `show`, `ports`, `net`, `doctor`, `
 - `bbx/analysis/`: Anomaly detectors, snapshot diffing, JUnit XML parsing, and stats.
 - `bbx/server/` & `bbx/ui/`: FastAPI backend and static web dashboard.
 - `bbx/plugins/`: JSON-lines plugin runner.
-- `tests/unit/`: `pytest` unit test suite.
-- `demo/chaos_app/`: Local multi-process failure simulator for trying out `bb run` and `bb report`.
 
 ## Docs
 
 - [Command reference](docs/commands.md)
 - [Architecture](docs/architecture.md)
 - [Plugin examples](docs/plugins-examples/)
-- [Contributing](CONTRIBUTING.md)
-- [Changelog](CHANGELOG.md)
 
 ## License
 
