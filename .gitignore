@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Caches and tools
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local data and logs
+*.db
+*.sqlite
+*.log
+
+# OS and editors
+.DS_Store
+.vscode/
+.idea/
+
+# Local planning and skill docs
+PRD_Blackbox.md
+document skill_github ready.md

@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "blackbox-cli"
+version = "0.1.0"
+description = "A local-first flight recorder and incident analyzer for developers"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [
+  { name = "Blackbox Contributors" }
+]
+dependencies = [
+  "typer>=0.12.0",
+  "psutil>=5.9.0",
+  "fastapi>=0.110.0",
+  "uvicorn>=0.27.0",
+  "pandas>=2.1.0",
+  "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0.0",
+  "ruff>=0.4.0",
+  "mypy>=1.10.0",
+  "httpx>=0.27.0",
+]
+
+[project.scripts]
+bb = "bbx.cli.main:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["bbx"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "bbx/",
+  "tests/",
+  "docs/",
+  "README.md",
+  "LICENSE",
+  "CHANGELOG.md",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+
+[[tool.mypy.overrides]]
+module = ["bbx.analysis.*", "bbx.store.*"]
+strict = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

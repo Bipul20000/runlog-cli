@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blackbox — Incident Analyzer</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="dot"></span>
+        <strong>BLACKBOX</strong>
+        <span class="badge" id="live-badge">LIVE</span>
+      </div>
+      <div class="search-box">
+        <input id="run-search" type="text" placeholder="Filter runs (/)" />
+      </div>
+      <ul id="runs-list" class="runs-list"></ul>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <nav class="tabs" id="tabs">
+          <button class="tab active" data-view="incident">Incident</button>
+          <button class="tab" data-view="timeline">Timeline</button>
+          <button class="tab" data-view="changes">Changes</button>
+          <button class="tab" data-view="resources">Resources</button>
+          <button class="tab" data-view="ports">Ports & Net</button>
+          <button class="tab" data-view="stats">Tests & Trends</button>
+          <button class="tab" data-view="plugins">Plugins</button>
+          <button class="tab" data-view="settings">Settings</button>
+        </nav>
+      </header>
+      <section id="view-content" class="view-content">
+        <div class="empty">Select a run or run <code>bb run -- &lt;cmd&gt;</code></div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
